@@ -6,6 +6,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Set;
@@ -17,14 +18,17 @@ import io.github.libxposed.api.XposedModule;
 /**
  * BT 磁贴修复 —— LSPosed 入口（libxposed API 101）。
  *
- * 作用：DetailPanelTilesDelegate.createTiles() 里硬编码创建了一张 "bt" 小磁贴，
- * 这张磁贴会让二级详情面板的过渡动画出问题。这里在 createTiles() 执行期间拦截
- * QSController.createTile("bt")，把 spec 改成 "hotspot"（任意非 "bt" 的值都行），
- * 让 tiles map 里不再有 "bt"，动画路径随之跳过。
+ * 目标：DetailPanelTilesDelegate.createTiles() 里硬编码创建的那张 "bt" 小磁贴，
+ * 把它的 spec 换成 "hotspot"（与直接改 APK 的那一行等价），让 tiles map 里
+ * 不再有 "bt"。
  *
- * 关键：控制中心插件虽然来自 miui.systemui.plugin，但运行在 com.android.systemui
- * 进程，由宿主通过 createPackageContext 加载。插件类加载器要从宿主的
- * PluginInstance$PluginFactory.createPluginContext 返回值里取（与 HyperCeiler 相同）。
+ * 为了不干扰面板的展开动画，这里刻意只做最少的事：
+ *  - 不再 hook createTiles()，用调用栈精确判断是不是那一次显式调用；
+ *  - 开关值在安装 hook 时读一次（不放在 UI 热路径上）；
+ *  - 用反射以 "hotspot" 直接调用原 createTile，而不是依赖 proceed 改参。
+ *
+ * 控制中心插件运行在 com.android.systemui 进程，插件类加载器要从宿主的
+ * PluginInstance$PluginFactory.createPluginContext 返回值里取。
  */
 public class HotspotTileModule extends XposedModule {
 
@@ -40,13 +44,14 @@ public class HotspotTileModule extends XposedModule {
     private static final String CLS_DETAIL_TILES =
             "miui.systemui.controlcenter.panel.secondary.detail.DetailPanelTilesDelegate";
 
-    /** 当前线程是否正处于 DetailPanelTilesDelegate.createTiles() 调用内。 */
-    private final ThreadLocal<Boolean> inCreateTiles = new ThreadLocal<>();
+    /** 防止反射调用 createTile 时再次进入本 hook。 */
+    private final ThreadLocal<Boolean> replacing = new ThreadLocal<>();
 
     private final Set<ClassLoader> hookedLoaders =
             Collections.newSetFromMap(new WeakHashMap<>());
 
     private volatile boolean factoryHookInstalled;
+    private volatile boolean enabled = true;
 
     @Override
     public void onPackageLoaded(@NonNull PackageLoadedParam param) {
@@ -67,9 +72,6 @@ public class HotspotTileModule extends XposedModule {
         }
     }
 
-    /**
-     * 在 SystemUI 宿主进程里 hook 插件工厂，拿每个插件 ContextWrapper 的类加载器。
-     */
     private synchronized void installPluginFactoryHook(ClassLoader hostLoader) {
         if (factoryHookInstalled || hostLoader == null) {
             return;
@@ -135,7 +137,8 @@ public class HotspotTileModule extends XposedModule {
             return; // 不是控制中心插件的类加载器
         }
         try {
-            installHooks(qsController, loader);
+            enabled = readEnabled();
+            installHooks(qsController);
             synchronized (hookedLoaders) {
                 hookedLoaders.add(loader);
             }
@@ -145,40 +148,67 @@ public class HotspotTileModule extends XposedModule {
         }
     }
 
-    private void installHooks(Class<?> qsController, ClassLoader loader) throws Throwable {
+    private void installHooks(Class<?> qsController) throws Throwable {
         final Method supportMobileTilesStyle =
                 qsController.getDeclaredMethod("supportMobileTilesStyle");
-        Method createTile = qsController.getDeclaredMethod("createTile", String.class);
+        final Method createTile = qsController.getDeclaredMethod("createTile", String.class);
 
         hook(createTile).intercept(new XposedInterface.Hooker() {
             @Override
             public Object intercept(@NonNull XposedInterface.Chain chain) throws Throwable {
-                Object spec = chain.getArg(0);
-                if ("bt".equals(spec)
-                        && Boolean.TRUE.equals(inCreateTiles.get())
-                        && isEnabled()
-                        && isMobileTilesStyle(supportMobileTilesStyle, chain.getThisObject())) {
-                    // 把 spec 换掉，tiles map 里就不会再有 "bt"
-                    log(Log.DEBUG, TAG, "detail panel: bt -> hotspot");
-                    return chain.proceed(new Object[]{"hotspot"});
-                }
-                return chain.proceed();
-            }
-        });
-
-        Class<?> detailTiles = Class.forName(CLS_DETAIL_TILES, false, loader);
-        Method createTiles = detailTiles.getDeclaredMethod("createTiles");
-        hook(createTiles).intercept(new XposedInterface.Hooker() {
-            @Override
-            public Object intercept(@NonNull XposedInterface.Chain chain) throws Throwable {
-                inCreateTiles.set(Boolean.TRUE);
-                try {
+                if (Boolean.TRUE.equals(replacing.get())) {
                     return chain.proceed();
+                }
+                Object spec = chain.getArg(0);
+                if (!"bt".equals(spec)
+                        || !enabled
+                        || !isExplicitDetailPanelCall()
+                        || !isMobileTilesStyle(supportMobileTilesStyle, chain.getThisObject())) {
+                    return chain.proceed();
+                }
+
+                // 和直接改 APK 一样，以 "hotspot" 正常走完 createTile
+                log(Log.INFO, TAG, "detail panel: bt -> hotspot");
+                replacing.set(Boolean.TRUE);
+                try {
+                    Object tile;
+                    try {
+                        tile = createTile.invoke(chain.getThisObject(), "hotspot");
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                    if (tile == null) {
+                        log(Log.WARN, TAG, "createTile(hotspot) returned null");
+                    }
+                    return tile;
                 } finally {
-                    inCreateTiles.remove();
+                    replacing.remove();
                 }
             }
         });
+    }
+
+    /** 只匹配 DetailPanelTilesDelegate.createTiles() 里那一次显式 createTile("bt")。 */
+    private static boolean isExplicitDetailPanelCall() {
+        StackTraceElement[] stack = Thread.currentThread().getStackTrace();
+        for (int i = 0; i < stack.length; i++) {
+            StackTraceElement frame = stack[i];
+            if (!CLS_QS_CONTROLLER.equals(frame.getClassName())
+                    || !"createTile".equals(frame.getMethodName())) {
+                continue;
+            }
+            for (int j = i + 1; j < stack.length; j++) {
+                StackTraceElement caller = stack[j];
+                String name = caller.getClassName();
+                if (name.startsWith("io.github.libxposed.")
+                        || name.startsWith("io.github.blueeve04.")) {
+                    continue;
+                }
+                return CLS_DETAIL_TILES.equals(name)
+                        && "createTiles".equals(caller.getMethodName());
+            }
+        }
+        return false;
     }
 
     /** "bt" 小磁贴只在移动数据样式下创建；WiFi 样式下 bt 来自卡片数组，不能动。 */
@@ -191,7 +221,7 @@ public class HotspotTileModule extends XposedModule {
         }
     }
 
-    private boolean isEnabled() {
+    private boolean readEnabled() {
         try {
             return getRemotePreferences(Prefs.GROUP).getBoolean(Prefs.ENABLED, true);
         } catch (Throwable t) {

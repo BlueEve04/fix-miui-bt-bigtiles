@@ -29,9 +29,12 @@ if (QSController.supportMobileTilesStyle()) {
    `com.android.systemui.shared.plugins.PluginInstance$PluginFactory.createPluginContext`；
 3. 从它返回的 `ContextWrapper` 取出**插件类加载器**（与 HyperCeiler 的做法一致）；
 4. 用该加载器反射拿到 `QSController` / `DetailPanelTilesDelegate` 并安装 hook：
-   - `DetailPanelTilesDelegate.createTiles()` 执行期间用 `ThreadLocal` 打标记；
-   - 标记内调用 `QSController.createTile("bt")` 时，通过 `chain.proceed(new Object[]{"hotspot"})` 把 spec 换掉；
+   - 只 hook `QSController.createTile(String)`；
+   - 用调用栈确认调用方是 `DetailPanelTilesDelegate.createTiles()` 里那一次显式调用（不 hook `createTiles` 本身）；
+   - 通过反射以 `"hotspot"` 调用原方法（等价于直接改 APK 的那一行）；
    - 仅 `supportMobileTilesStyle()` 为 true 时生效，避免误改 WiFi 样式下的 bt 卡片。
+
+> 为什么不用 hook `createTiles` + `ThreadLocal` + `chain.proceed(args)`：那样会在 UI 线程上多出 hook 桥接、remote prefs 读取等额外工作，实测会让副面板的共享元素展开动画被跳过（变成闪现）；改成上面的方式后与直接改 APK 的行为一致。开关值在安装 hook 时读一次，切换后需重启系统界面。
 
 ## 适用条件
 
@@ -40,7 +43,7 @@ if (QSController.supportMobileTilesStyle()) {
 
 ## 安装
 
-1. 安装 `BtTileFix-v1.0.2.apk`（release 构建，使用长期签名密钥）。
+1. 安装 `BtTileFix-v1.0.3.apk`（release 构建，使用长期签名密钥）。
 2. 在 LSPosed 中启用「BT 磁贴修复」。作用域已通过 `META-INF/xposed/scope.list` 静态声明：
    - `com.android.systemui`（主要）
    - `miui.systemui.plugin`（兜底，插件独立进程的 ROM）
@@ -64,7 +67,7 @@ JAVA_HOME="C:/Program Files/Microsoft/jdk-25.0.4.7-hotspot" ./gradlew :app:assem
 apksigner sign --v2-signing-enabled true --v3-signing-enabled true \
   --ks /path/to/key.jks --ks-key-alias key_longterm \
   --ks-pass pass:**** --key-pass pass:**** \
-  --out release/BtTileFix-v1.0.2.apk \
+  --out release/BtTileFix-v1.0.3.apk \
   app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -83,6 +86,7 @@ app/src/main/resources/META-INF/xposed/
 
 ## 版本
 
+- v1.0.3（versionCode 4）：去掉 `createTiles` hook / `ThreadLocal` / `proceed(args)`，改为调用栈定位 + 反射以 `hotspot` 调用原方法，并把开关读取移出 UI 热路径；修复展开动画被跳过（闪现）的问题。
 - v1.0.2（versionCode 3）：修复注入——改为在 `com.android.systemui` 进程 hook 插件工厂拿插件类加载器；spec 改回 `hotspot`（与手工改 APK 一致）；桌面图标改为蓝牙。
 - v1.0.1（versionCode 2）：尝试直接移除 bt 磁贴（因注入位置不对，设备上无效果）。
 - v1.0.0（versionCode 1）：首次发布。

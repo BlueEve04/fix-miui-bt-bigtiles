@@ -86,7 +86,7 @@ private fun App() {
                 Card {
                     BasicComponent(
                         title = "生效方式",
-                        summary = "切换后下次打开控制中心生效；安装或更新模块后需重启系统界面",
+                        summary = "切换后需重启系统界面生效；安装或更新模块后同样需要重启系统界面",
                     )
                     BasicComponent(
                         title = "说明",
