@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BT 磁贴修复</string>
-    <string name="app_desc">把控制中心二级详情面板的 bt 小磁贴换成非 bt spec，避开动画问题（LSPosed 模块）</string>
+    <string name="app_desc">静态注入修改后的 DetailPanelTilesDelegate（bt → hotspot），避免动画问题（LSPosed 模块）</string>
 </resources>

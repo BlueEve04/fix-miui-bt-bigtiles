@@ -55,7 +55,7 @@ private fun App() {
                 Card {
                     BasicComponent(
                         title = "状态",
-                        summary = "已启用：移除二级详情面板的 bt 小磁贴",
+                        summary = "已启用：静态注入修改后的 DetailPanelTilesDelegate（bt → hotspot）",
                     )
                     BasicComponent(
                         title = "作用域",
@@ -70,7 +70,7 @@ private fun App() {
                     )
                     BasicComponent(
                         title = "说明",
-                        summary = "只移除副面板里硬编码创建的那一张 bt 小磁贴，主面板的蓝牙卡片不受影响。适用于 HyperOS 3/4 系统界面组件 18.3.x。",
+                        summary = "模块内置 patch.dex，在插件 ClassLoader 创建时插入到最前面，直接加载修改后的类字节码；不 hook createTiles/createTile，避免影响展开动画。",
                     )
                     BasicComponent(
                         title = "版本",
