@@ -1,8 +1,11 @@
 package io.github.blueeve04.bttilefix
 
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -14,9 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -27,6 +34,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
@@ -38,6 +46,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private const val GITHUB_URL = "https://github.com/BlueEve04"
+private const val MARI0US_URL =
+    "https://www.coolapk.com/feed/68806312?s=OTAyYTQwMWIxYTI1MDJlZzZiMGFiN2Vlega1661"
+
 @Composable
 private fun App() {
     val context = LocalContext.current
@@ -45,6 +57,16 @@ private fun App() {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull().orEmpty()
+    }
+
+    val launcherAlias = remember {
+        ComponentName(context, "${context.packageName}.LauncherAlias")
+    }
+    var iconHidden by remember {
+        mutableStateOf(
+            context.packageManager.getComponentEnabledSetting(launcherAlias) ==
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        )
     }
 
     val dark = isSystemInDarkTheme()
@@ -88,6 +110,41 @@ private fun App() {
 
                 Card {
                     BasicComponent(
+                        title = "隐藏桌面图标",
+                        summary = if (iconHidden) {
+                            "已隐藏；可用 adb 打开：adb shell am start -n ${context.packageName}/.MainActivity"
+                        } else {
+                            "隐藏后仍可从 LSPosed 管理，或用 adb 打开本页"
+                        },
+                        endActions = {
+                            Switch(
+                                checked = iconHidden,
+                                onCheckedChange = { hide ->
+                                    context.packageManager.setComponentEnabledSetting(
+                                        launcherAlias,
+                                        if (hide) {
+                                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                                        } else {
+                                            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                                        },
+                                        PackageManager.DONT_KILL_APP,
+                                    )
+                                    iconHidden = hide
+                                    if (hide) {
+                                        Toast.makeText(
+                                            context,
+                                            "桌面图标已隐藏；用 adb 或 LSPosed 打开本页可恢复",
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+                                },
+                            )
+                        },
+                    )
+                }
+
+                Card {
+                    BasicComponent(
                         title = "BlueEve",
                         summary = "作者 · github.com/BlueEve04",
                         startAction = {
@@ -102,10 +159,29 @@ private fun App() {
                         },
                         onClick = {
                             context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/BlueEve04"),
-                                )
+                                Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL))
+                            )
+                        },
+                    )
+                }
+
+                Card {
+                    BasicComponent(
+                        title = "Mari0us",
+                        summary = "致谢 · 酷安贴文",
+                        startAction = {
+                            Image(
+                                painter = painterResource(R.drawable.mari0us),
+                                contentDescription = "Mari0us",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(10.dp)),
+                            )
+                        },
+                        onClick = {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(MARI0US_URL))
                             )
                         },
                     )
