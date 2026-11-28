@@ -41,7 +41,7 @@ if (QSController.supportMobileTilesStyle()) {
 
 ## 安装
 
-1. 安装 `BtTileFix-v2.0.4.apk`。
+1. 安装 `BtTileFix-v2.0.5.apk`。
 2. 在 LSPosed 中启用「BT 磁贴修复」。作用域已通过 `META-INF/xposed/scope.list` 静态声明：
    - `com.android.systemui`（主要）
    - `miui.systemui.plugin`（兜底，插件独立进程的 ROM）
@@ -63,7 +63,7 @@ JAVA_HOME="C:/Program Files/Microsoft/jdk-25.0.4.7-hotspot" ./gradlew :app:assem
 apksigner sign --v2-signing-enabled true --v3-signing-enabled true \
   --ks /path/to/key.jks --ks-key-alias key_longterm \
   --ks-pass pass:**** --key-pass pass:**** \
-  --out release/BtTileFix-v2.0.4.apk \
+  --out release/BtTileFix-v2.0.5.apk \
   app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -82,6 +82,7 @@ app/src/main/resources/META-INF/xposed/
 
 ## 版本
 
+- v2.0.5（versionCode 12）：开启 R8 混淆 + 资源压缩，APK 从 23.7MB 降到约 2.1MB；移除未使用的 miuix-icons。
 - v2.0.4（versionCode 11）：增加致谢（Mari0us / 酷安贴文）；增加“隐藏桌面图标”开关。
 - v2.0.3（versionCode 10）：界面增加作者信息（BlueEve + GitHub 主页 + 头像）；图标缩小蓝牙并加右下角笔形标记。
 - v2.0.2（versionCode 9）：包名改为 `io.github.blueeve04.bttilefix`，入口类改名 `BtTileFixModule`；功能不变。

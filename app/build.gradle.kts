@@ -14,13 +14,18 @@ android {
         applicationId = "io.github.blueeve04.bttilefix"
         minSdk = 31
         targetSdk = 37
-        versionCode = 11
-        versionName = "2.0.4"
+        versionCode = 12
+        versionName = "2.0.5"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 
@@ -54,5 +59,4 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
 
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.4")
-    implementation("top.yukonga.miuix.kmp:miuix-icons:0.9.4")
 }
