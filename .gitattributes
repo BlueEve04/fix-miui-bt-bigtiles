@@ -1,0 +1,4 @@
+* text=auto
+app/src/main/resources/META-INF/xposed/* -text
+gradlew text eol=lf
+*.bat text eol=crlf
