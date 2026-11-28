@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">热点磁贴</string>
+    <string name="app_desc">把控制中心二级详情面板的蓝牙小磁贴替换为热点（LSPosed 模块）</string>
+</resources>
