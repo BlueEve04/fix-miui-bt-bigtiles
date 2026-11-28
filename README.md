@@ -96,12 +96,28 @@ app/src/main/resources/META-INF/xposed/
 
 ## 作者
 
-![BlueEve](https://github.com/BlueEve04.png)
-
-**BlueEve** · <https://github.com/BlueEve04>
+<table>
+  <tr>
+    <td width="80" valign="middle">
+      <img src="https://github.com/BlueEve04.png" width="80" height="80" alt="BlueEve" />
+    </td>
+    <td valign="middle">
+      <strong>BlueEve</strong><br/>
+      <a href="https://github.com/BlueEve04">https://github.com/BlueEve04</a>
+    </td>
+  </tr>
+</table>
 
 ## 致谢
 
-![Mari0us](https://github.com/BlueEve04/fix-miui-bt-bigtiles/raw/main/Mari0us.jpg)
-
-感谢 **Mari0us** 的反馈与建议：<https://www.coolapk.com/feed/68806312?s=OTAyYTQwMWIxYTI1MDJlZzZiMGFiN2Vlega1661>
+<table>
+  <tr>
+    <td width="80" valign="middle">
+      <img src="https://github.com/BlueEve04/fix-miui-bt-bigtiles/raw/main/Mari0us.jpg" width="80" height="80" alt="Mari0us" />
+    </td>
+    <td valign="middle">
+      感谢 <strong>Mari0us</strong> 的方案 <br/>
+      <a href="https://www.coolapk.com/feed/68806312?s=OTAyYTQwMWIxYTI1MDJlZzZiMGFiN2Vlega1661">https://www.coolapk.com/feed/68806312</a>
+    </td>
+  </tr>
+</table>
