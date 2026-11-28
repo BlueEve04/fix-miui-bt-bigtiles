@@ -7,15 +7,15 @@ plugins {
 }
 
 android {
-    namespace = "io.github.blueeve04.hotspottile"
+    namespace = "io.github.blueeve04.bttilefix"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.github.blueeve04.hotspottile"
+        applicationId = "io.github.blueeve04.bttilefix"
         minSdk = 31
         targetSdk = 37
-        versionCode = 8
-        versionName = "2.0.1"
+        versionCode = 9
+        versionName = "2.0.2"
     }
 
     buildTypes {

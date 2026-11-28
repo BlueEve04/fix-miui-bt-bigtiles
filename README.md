@@ -41,7 +41,7 @@ if (QSController.supportMobileTilesStyle()) {
 
 ## 安装
 
-1. 安装 `BtTileFix-v2.0.1.apk`。
+1. 安装 `BtTileFix-v2.0.2.apk`。
 2. 在 LSPosed 中启用「BT 磁贴修复」。作用域已通过 `META-INF/xposed/scope.list` 静态声明：
    - `com.android.systemui`（主要）
    - `miui.systemui.plugin`（兜底，插件独立进程的 ROM）
@@ -63,7 +63,7 @@ JAVA_HOME="C:/Program Files/Microsoft/jdk-25.0.4.7-hotspot" ./gradlew :app:assem
 apksigner sign --v2-signing-enabled true --v3-signing-enabled true \
   --ks /path/to/key.jks --ks-key-alias key_longterm \
   --ks-pass pass:**** --key-pass pass:**** \
-  --out release/BtTileFix-v2.0.1.apk \
+  --out release/BtTileFix-v2.0.2.apk \
   app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -71,8 +71,8 @@ apksigner sign --v2-signing-enabled true --v3-signing-enabled true \
 
 ```
 app/src/main/assets/patch.dex     # 只含修改后 DetailPanelTilesDelegate 的 dex
-app/src/main/java/io/github/blueeve04/hotspottile/
-  HotspotTileModule.java          # 插件工厂 hook + DexPathList 注入
+app/src/main/java/io/github/blueeve04/bttilefix/
+  BtTileFixModule.java          # 插件工厂 hook + DexPathList 注入
   MainActivity.kt                 # Miuix Compose 状态说明
 app/src/main/resources/META-INF/xposed/
   module.prop                     # minApiVersion=101 / targetApiVersion=101 / staticScope=true
@@ -82,6 +82,7 @@ app/src/main/resources/META-INF/xposed/
 
 ## 版本
 
+- v2.0.2（versionCode 9）：包名改为 `io.github.blueeve04.bttilefix`，入口类改名 `BtTileFixModule`；功能不变。
 - v2.0.1（versionCode 8）：修复 ART 拒绝加载可写 dex 的问题——解出的 patch.dex 先 `setReadOnly()`/`chmod 0444` 再交给 `DexFile`；静态类替换生效，动画正常。
 - v2.0.0（versionCode 7）：改为**静态类替换**——模块 assets 带 patch.dex，注入插件 ClassLoader 的 DexPathList；不再 hook 任何 tile 方法。
 - v1.0.5（versionCode 6）：只 hook createTiles 后从 map 移除 bt；动画仍闪现，放弃。

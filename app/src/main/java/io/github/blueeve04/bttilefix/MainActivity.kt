@@ -1,4 +1,4 @@
-package io.github.blueeve04.hotspottile
+package io.github.blueeve04.bttilefix
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

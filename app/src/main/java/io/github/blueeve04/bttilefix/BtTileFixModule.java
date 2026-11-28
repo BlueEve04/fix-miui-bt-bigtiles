@@ -1,4 +1,4 @@
-package io.github.blueeve04.hotspottile;
+package io.github.blueeve04.bttilefix;
 
 import android.app.Application;
 import android.content.Context;
@@ -35,7 +35,7 @@ import io.github.libxposed.api.XposedModule;
  * 不 hook createTiles / createTile 等任何 tile 方法，避免运行时插桩影响
  * 二级详情面板的展开动画。
  */
-public class HotspotTileModule extends XposedModule {
+public class BtTileFixModule extends XposedModule {
 
     private static final String TAG = "BtTileFix";
 
