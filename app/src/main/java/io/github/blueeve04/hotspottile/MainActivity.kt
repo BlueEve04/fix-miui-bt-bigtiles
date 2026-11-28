@@ -53,7 +53,7 @@ private fun App() {
     val dark = isSystemInDarkTheme()
     MiuixTheme(colors = if (dark) darkColorScheme() else lightColorScheme()) {
         Scaffold(
-            topBar = { SmallTopAppBar(title = "热点磁贴") },
+            topBar = { SmallTopAppBar(title = "BT 磁贴修复") },
         ) { innerPadding ->
             Column(
                 modifier = Modifier
@@ -65,8 +65,8 @@ private fun App() {
             ) {
                 Card {
                     BasicComponent(
-                        title = "启用替换",
-                        summary = "二级详情面板的蓝牙小磁贴 → 热点磁贴",
+                        title = "启用修复",
+                        summary = "移除二级详情面板底部的 bt 小磁贴，避免动画异常",
                         endActions = {
                             Switch(
                                 checked = enabled,
@@ -90,7 +90,7 @@ private fun App() {
                     )
                     BasicComponent(
                         title = "说明",
-                        summary = "只替换副面板底部的小磁贴，不改变主面板的蓝牙卡片。适用于 HyperOS 3 系统界面组件 18.3.x。",
+                        summary = "只移除副面板里硬编码创建的那一张 bt 小磁贴，主面板的蓝牙卡片不受影响。适用于 HyperOS 3 系统界面组件 18.3.x。",
                     )
                     BasicComponent(
                         title = "版本",

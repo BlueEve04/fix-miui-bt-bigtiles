@@ -10,17 +10,18 @@ import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
- * 热点磁贴 —— LSPosed 入口（libxposed API 101）。
+ * BT 磁贴修复 —— LSPosed 入口（libxposed API 101）。
  *
- * 作用：在系统界面组件（miui.systemui.plugin）的二级详情面板里，把 createTiles() 中
- * 硬编码创建的那一张 "bt" 小磁贴换成 "hotspot"。
+ * 作用：DetailPanelTilesDelegate.createTiles() 里硬编码创建了一张 "bt" 小磁贴，
+ * 这张磁贴会让二级详情面板的过渡动画出问题。这里在 createTiles() 执行期间拦截
+ * QSController.createTile("bt")，直接返回 null，等价于把这张磁贴删掉。
  *
- * 只在该方法执行期间生效：createTile 在其它调用方（主面板卡片、WiFi 样式的 bt 卡片）
- * 仍然保持 "bt"，不会误伤。
+ * 只在该方法执行期间生效：主面板卡片、WiFi 样式下由卡片数组创建的 "bt" 卡片
+ * 仍然保持原样，不会误伤。
  */
 public class HotspotTileModule extends XposedModule {
 
-    private static final String TAG = "HotspotTile";
+    private static final String TAG = "BtTileFix";
 
     private static final String PKG_PLUGIN = "miui.systemui.plugin";
     private static final String CLS_QS_CONTROLLER =
@@ -78,8 +79,9 @@ public class HotspotTileModule extends XposedModule {
                         && Boolean.TRUE.equals(inCreateTiles.get())
                         && isEnabled()
                         && isMobileTilesStyle(chain.getThisObject())) {
-                    log(Log.DEBUG, TAG, "detail panel: bt -> hotspot");
-                    return chain.proceed(new Object[]{"hotspot"});
+                    // 不创建这张磁贴，等价于把 createTiles() 里的 "bt" 小磁贴删掉
+                    log(Log.DEBUG, TAG, "detail panel: drop bt tile");
+                    return null;
                 }
                 return chain.proceed();
             }
@@ -100,7 +102,7 @@ public class HotspotTileModule extends XposedModule {
         });
     }
 
-    /** "bt" 小磁贴只在移动数据样式下创建；WiFi 样式下 bt 来自卡片数组，不能替换。 */
+    /** "bt" 小磁贴只在移动数据样式下创建；WiFi 样式下 bt 来自卡片数组，不能删。 */
     private boolean isMobileTilesStyle(Object controller) {
         try {
             return Boolean.TRUE.equals(supportMobileTilesStyle.invoke(controller));
