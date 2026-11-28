@@ -66,7 +66,7 @@ private fun App() {
                 Card {
                     BasicComponent(
                         title = "启用修复",
-                        summary = "移除二级详情面板底部的 bt 小磁贴，避免动画异常",
+                        summary = "把二级详情面板的 bt 小磁贴 spec 换掉（使用 hotspot），避开 bt 动画问题",
                         endActions = {
                             Switch(
                                 checked = enabled,
@@ -90,7 +90,7 @@ private fun App() {
                     )
                     BasicComponent(
                         title = "说明",
-                        summary = "只移除副面板里硬编码创建的那一张 bt 小磁贴，主面板的蓝牙卡片不受影响。适用于 HyperOS 3 系统界面组件 18.3.x。",
+                        summary = "只改副面板里硬编码创建的那一张 bt 小磁贴的 spec，主面板的蓝牙卡片不受影响。适用于 HyperOS 3 系统界面组件 18.3.x。",
                     )
                     BasicComponent(
                         title = "版本",
